@@ -7,9 +7,10 @@ import {
   Image,
   StatusBar,
   StyleSheet,
-  Switch,
   Alert,
   Dimensions,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -22,6 +23,12 @@ import * as DocumentPicker from 'expo-document-picker';
 const { width: SCREEN_W } = Dimensions.get('window');
 const GREEN = '#0F6539';
 const BG = '#F4F7F2';
+
+const DEFAULT_PROFILE = {
+  name: 'Manikandan',
+  sub: '✈️ Aspiring World Traveler',
+  avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&face',
+};
 
 // ─── CSV HELPERS (unchanged) ─────────────────────────────────────────────────
 const CSV_HEADER = [
@@ -137,7 +144,13 @@ const rowStyles = StyleSheet.create({
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function Profile() {
   const [activeNav, setActiveNav] = useState('profile');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [profile, setProfile] = useState(DEFAULT_PROFILE);
+
+  // Edit Modal states
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editName, setEditName] = useState(DEFAULT_PROFILE.name);
+  const [editSub, setEditSub] = useState(DEFAULT_PROFILE.sub);
+  const [editAvatar, setEditAvatar] = useState(DEFAULT_PROFILE.avatar);
 
   // Real data from AsyncStorage
   const [allPlaces, setAllPlaces] = useState([]);
@@ -147,8 +160,43 @@ export default function Profile() {
       AsyncStorage.getItem('@bucketlist_destinations')
         .then((raw) => setAllPlaces(raw ? JSON.parse(raw) : []))
         .catch(() => {});
+
+      AsyncStorage.getItem('@bucketlist_profile')
+        .then((raw) => {
+          if (raw) {
+            const data = JSON.parse(raw);
+            setProfile({
+              name: data.name || DEFAULT_PROFILE.name,
+              sub: data.sub || DEFAULT_PROFILE.sub,
+              avatar: data.avatar || DEFAULT_PROFILE.avatar,
+            });
+          }
+        })
+        .catch(() => {});
     }, []),
   );
+
+  const handleOpenEdit = () => {
+    setEditName(profile.name);
+    setEditSub(profile.sub);
+    setEditAvatar(profile.avatar);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    const updated = {
+      name: editName.trim() || DEFAULT_PROFILE.name,
+      sub: editSub.trim() || DEFAULT_PROFILE.sub,
+      avatar: editAvatar.trim() || DEFAULT_PROFILE.avatar,
+    };
+    try {
+      await AsyncStorage.setItem('@bucketlist_profile', JSON.stringify(updated));
+      setProfile(updated);
+      setIsEditModalOpen(false);
+    } catch (e) {
+      Alert.alert('Error', 'Failed to save profile changes.');
+    }
+  };
 
   // ── Derived stats
   const completed   = allPlaces.filter((p) => (p.status || '').toLowerCase() === 'completed');
@@ -156,14 +204,6 @@ export default function Profile() {
   const countries   = [...new Set(allPlaces.map((p) => (p.country || '').trim()).filter(Boolean))].length;
   const pct         = allPlaces.length > 0 ? Math.round((completed.length / allPlaces.length) * 100) : 0;
   const recentDone  = [...completed].reverse().slice(0, 5);  // last 5 completed
-
-  const theme = {
-    bg:      isDarkMode ? '#0F0F0F' : BG,
-    card:    isDarkMode ? '#1C1C1C' : '#FFFFFF',
-    text:    isDarkMode ? '#F4F7F2' : '#1A1A1A',
-    sub:     isDarkMode ? '#888' : '#666',
-    border:  isDarkMode ? '#2A2A2A' : '#F0F0F0',
-  };
 
   // ─── Export
   const handleExportData = async () => {
@@ -223,24 +263,27 @@ export default function Profile() {
 
   // ─── RENDER
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.bg} />
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" backgroundColor={BG} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
         {/* ── HERO BANNER */}
         <View style={styles.heroBanner}>
           <View style={styles.heroBg} />
+          <TouchableOpacity style={styles.editProfileBtn} activeOpacity={0.8} onPress={handleOpenEdit}>
+            <Text style={styles.editProfileBtnText}>✏️ Edit Profile</Text>
+          </TouchableOpacity>
           <View style={styles.heroContent}>
             {/* Avatar */}
-            <View style={styles.avatarRing}>
+            <TouchableOpacity activeOpacity={0.9} onPress={handleOpenEdit} style={styles.avatarRing}>
               <Image
-                source={{ uri: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&face' }}
+                source={{ uri: profile.avatar || DEFAULT_PROFILE.avatar }}
                 style={styles.avatar}
               />
-            </View>
-            <Text style={styles.heroName}>Manikandan</Text>
-            <Text style={styles.heroSub}>✈️ Aspiring World Traveler</Text>
+            </TouchableOpacity>
+            <Text style={styles.heroName}>{profile.name}</Text>
+            <Text style={styles.heroSub}>{profile.sub}</Text>
           </View>
         </View>
 
@@ -253,26 +296,26 @@ export default function Profile() {
         </View>
 
         {/* ── OVERALL PROGRESS */}
-        <View style={[styles.card, { backgroundColor: theme.card }]}>
+        <View style={styles.card}>
           <View style={styles.progressHeaderRow}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Overall Progress</Text>
+            <Text style={styles.cardTitle}>Overall Progress</Text>
             <Text style={styles.pctBadge}>{pct}%</Text>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
+          <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${pct}%` }]} />
           </View>
-          <Text style={[styles.progressHint, { color: theme.sub }]}>
+          <Text style={styles.progressHint}>
             {completed.length} of {allPlaces.length} places completed
           </Text>
         </View>
 
         {/* ── RECENTLY COMPLETED */}
-        <View style={[styles.card, { backgroundColor: theme.card }]}>
-          <Text style={[styles.cardTitle, { color: theme.text }]}>🏅 Recently Completed</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>🏅 Recently Completed</Text>
           {recentDone.length === 0 ? (
             <View style={styles.emptyCompleted}>
               <Text style={styles.emptyCompletedIcon}>🌱</Text>
-              <Text style={[styles.emptyCompletedText, { color: theme.sub }]}>
+              <Text style={styles.emptyCompletedText}>
                 No completed places yet.{'\n'}Start checking them off!
               </Text>
             </View>
@@ -286,29 +329,10 @@ export default function Profile() {
           )}
         </View>
 
-        {/* ── PREFERENCES */}
-        <View style={[styles.card, { backgroundColor: theme.card }]}>
-          <Text style={[styles.cardTitle, { color: theme.text }]}>⚙️ Preferences</Text>
-          <View style={styles.prefRow}>
-            <View style={styles.prefLeft}>
-              <View style={[styles.prefIconBox, { backgroundColor: '#1A1A1A' }]}>
-                <Text style={styles.prefEmoji}>🌙</Text>
-              </View>
-              <Text style={[styles.prefLabel, { color: theme.text }]}>Dark Mode</Text>
-            </View>
-            <Switch
-              value={isDarkMode}
-              onValueChange={setIsDarkMode}
-              trackColor={{ false: '#E0E0E0', true: GREEN }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
         {/* ── DATA & PRIVACY */}
-        <View style={[styles.card, { backgroundColor: theme.card }]}>
-          <Text style={[styles.cardTitle, { color: theme.text }]}>💾 Data & Privacy</Text>
-          <Text style={[styles.dataDesc, { color: theme.sub }]}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>💾 Data & Privacy</Text>
+          <Text style={styles.dataDesc}>
             Export your bucket list to a CSV file or import from a previous backup.
           </Text>
           <View style={styles.dataButtons}>
@@ -325,6 +349,65 @@ export default function Profile() {
 
         <View style={{ height: 110 }} />
       </ScrollView>
+
+      {/* ── EDIT PROFILE MODAL */}
+      <Modal
+        visible={isEditModalOpen}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsEditModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Edit Profile</Text>
+
+            <Text style={styles.inputLabel}>Full Name</Text>
+            <TextInput
+              style={styles.input}
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="Enter your name"
+              placeholderTextColor="#999"
+            />
+
+            <Text style={styles.inputLabel}>Tagline / Bio</Text>
+            <TextInput
+              style={styles.input}
+              value={editSub}
+              onChangeText={setEditSub}
+              placeholder="e.g. ✈️ Aspiring World Traveler"
+              placeholderTextColor="#999"
+            />
+
+            <Text style={styles.inputLabel}>Avatar Image URL</Text>
+            <TextInput
+              style={styles.input}
+              value={editAvatar}
+              onChangeText={setEditAvatar}
+              placeholder="https://..."
+              placeholderTextColor="#999"
+              autoCapitalize="none"
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                activeOpacity={0.8}
+                onPress={() => setIsEditModalOpen(false)}
+              >
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.saveBtn}
+                activeOpacity={0.8}
+                onPress={handleSaveProfile}
+              >
+                <Text style={styles.saveBtnText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <BottomNavBar activeTab={activeNav} onTabPress={setActiveNav} />
     </SafeAreaView>
@@ -348,6 +431,13 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
   },
+  editProfileBtn: {
+    position: 'absolute', top: 16, right: 20, zIndex: 10,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)',
+  },
+  editProfileBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   heroContent: {
     flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 20,
   },
@@ -416,18 +506,6 @@ const styles = StyleSheet.create({
     fontSize: 13, color: '#999', fontWeight: '500', textAlign: 'center', lineHeight: 20,
   },
 
-  // PREF ROW
-  prefRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  prefLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  prefIconBox: {
-    width: 36, height: 36, borderRadius: 10,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  prefEmoji: { fontSize: 18 },
-  prefLabel: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-
   // DATA BUTTONS
   dataDesc: {
     fontSize: 13, color: '#888', fontWeight: '500', lineHeight: 20, marginBottom: 16,
@@ -448,4 +526,30 @@ const styles = StyleSheet.create({
   },
   importBtnIcon: { fontSize: 16 },
   importBtnText: { color: '#0A4F8C', fontSize: 14, fontWeight: '800' },
+
+  // MODAL
+  modalOverlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center', alignItems: 'center', padding: 20,
+  },
+  modalContent: {
+    width: '100%', backgroundColor: '#FFFFFF', borderRadius: 24, padding: 22,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.15, shadowRadius: 20, elevation: 10,
+  },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: '#1A1A1A', marginBottom: 18, textAlign: 'center' },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#444', marginBottom: 6 },
+  input: {
+    backgroundColor: '#F7F9F6', borderWidth: 1, borderColor: '#E0E7DD', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: '#1A1A1A', marginBottom: 14,
+  },
+  modalActions: { flexDirection: 'row', gap: 12, marginTop: 10 },
+  cancelBtn: {
+    flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: '#F0F0F0', alignItems: 'center',
+  },
+  cancelBtnText: { color: '#666', fontWeight: '700', fontSize: 15 },
+  saveBtn: {
+    flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center',
+  },
+  saveBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
 });

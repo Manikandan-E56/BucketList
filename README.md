@@ -1,50 +1,111 @@
-# Welcome to your Expo app 👋
+# 🌍 BucketList - Travel Destination & Bucket List Tracker
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**BucketList** is a beautiful, feature-packed React Native (Expo) mobile application designed to help travel enthusiasts plan, track, and visualize their dream destinations across the globe.
 
-## Get started
+---
 
-1. Install dependencies
+## 🌟 Key Features
 
+- **🏠 Interactive Dashboard (Home)**
+  - View summary cards for **Total**, **Completed**, **Countries**, and **Upcoming** places.
+  - Explore a visual **Completed Destinations** carousel with completed dates and badges.
+  - Track **Upcoming Destinations** with real-time progress bars (0-100%) and status tags (*Planning*, *Wishlist*, *Completed*).
+  - Quick search filter to find destinations instantly.
+
+- **🗺️ Interactive World Map (Map)**
+  - Full-screen interactive world map powered by **Leaflet.js** via WebView.
+  - Pinpoints your completed places on the map with custom green markers.
+  - Tap any pin to open an interactive popup with destination image, country details, and one-tap directions in **Google Maps**.
+
+- **📂 Organized Lists & Collections (Lists)**
+  - Switch between **All Destinations** and **Grouped by Country** views.
+  - Filter items by status: *All*, *Planning*, *Completed*, *Wishlist*.
+  - Update progress or delete items on the fly.
+  - Add new destinations with custom photos, countries, cities, and priority notes.
+
+- **👤 Dynamic User Profile (Profile)**
+  - Custom user profile card with editable **Name**, **Tagline/Bio**, and **Avatar Image**.
+  - Overall progress tracking percentage badge and visual progress bar.
+  - List of recently completed travel goals.
+  - **💾 Data Backup & Restore (CSV Import/Export)**:
+    - **Export CSV**: Backup your full destination list to a `.csv` file and share it via native device share sheet.
+    - **Import CSV**: Restore or import bucket list entries from CSV backups seamlessly.
+
+---
+
+## 🛠️ Technology Stack
+
+- **Framework**: [Expo](https://expo.dev) / React Native
+- **Navigation**: React Navigation (`@react-navigation/native`, `@react-navigation/bottom-tabs`)
+- **State & Storage**: `@react-native-async-storage/async-storage` for local data persistence
+- **Map Integration**: `react-native-webview` with Leaflet.js
+- **File & Data Management**: `expo-file-system`, `expo-sharing`, `expo-document-picker`
+- **Safe Area**: `react-native-safe-area-context`
+
+---
+
+## 📁 Project Structure
+
+```text
+BucketList/
+├── App/
+│   └── Screens/
+│       ├── Home.jsx       # Main dashboard with stats, carousels & add modal
+│       ├── Lists.jsx      # List management & country grouping
+│       ├── Map.jsx        # Interactive Leaflet world map view
+│       └── Profile.jsx    # User profile, statistics, and CSV Import/Export
+├── components/
+│   └── BottomNavBar.jsx  # Bottom navigation tab bar
+├── assets/                # App icons, splash screens, and images
+├── App.tsx                # App entry point with navigation configuration
+└── package.json           # Dependencies and scripts
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js (v18 or higher recommended)
+- npm or yarn
+- **Expo Go** app installed on iOS / Android device or an Emulator
+
+### Installation
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Manikandan-E56/BucketList.git
+   cd BucketList
+   ```
+
+2. **Install dependencies**:
    ```bash
    npm install
    ```
 
-2. Start the app
-
+3. **Start the Expo development server**:
    ```bash
-   npx expo start
+   npx expo start -c
    ```
 
-In the output, you'll find options to open the app in a
+4. **Run on your device/emulator**:
+   - Scan the QR code using **Expo Go** (Android) or the **Camera app** (iOS).
+   - Press `a` for Android Emulator or `i` for iOS Simulator.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 📊 CSV Export / Import Format
 
-## Get a fresh project
+When exporting or importing data in the **Profile** screen, the CSV file uses the following structure:
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```csv
+DestinationName,Description,Country,City,PhotoUrl,MapUrl,Priority,Status,CompletedAt
+"Eiffel Tower","Visit the top deck","France","Paris","https://...","https://maps.google.com/?q=Paris","High","Completed","2024-05-15T10:00:00.000Z"
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## 📄 License
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+This project is open-source and available under the [MIT License](LICENSE).
