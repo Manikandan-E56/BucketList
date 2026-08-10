@@ -3,7 +3,6 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
-
 const GREEN = '#0F6539';
 const GREEN_BG = '#E8F4EC';
 const GREEN_BORDER = '#C3E3CD';
