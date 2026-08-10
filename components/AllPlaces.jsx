@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Toast } from './ToastManager';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const GREEN = '#0F6539';
@@ -28,7 +29,154 @@ const STATUS_CONFIG = {
 
 const FILTERS = ['All', 'Completed', 'Planning', 'Wishlist'];
 
+// ─── DATE PICKER CALENDAR MODAL ───────────────────────────────────────────────
+const DatePickerModal = ({ visible, initialDate, onClose, onConfirm }) => {
+  const [selectedDate, setSelectedDate] = useState(
+    initialDate ? new Date(initialDate) : new Date()
+  );
+  const [currentMonth, setCurrentMonth] = useState(
+    initialDate ? new Date(initialDate) : new Date()
+  );
 
+  useEffect(() => {
+    if (visible) {
+      const d = initialDate ? new Date(initialDate) : new Date();
+      setSelectedDate(d);
+      setCurrentMonth(d);
+    }
+  }, [visible, initialDate]);
+
+  if (!visible) return null;
+
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const handlePrevMonth = () => setCurrentMonth(new Date(year, month - 1, 1));
+  const handleNextMonth = () => setCurrentMonth(new Date(year, month + 1, 1));
+
+  const isToday = (day) => {
+    const today = new Date();
+    return (
+      today.getDate() === day &&
+      today.getMonth() === month &&
+      today.getFullYear() === year
+    );
+  };
+
+  const isSelected = (day) => {
+    return (
+      selectedDate.getDate() === day &&
+      selectedDate.getMonth() === month &&
+      selectedDate.getFullYear() === year
+    );
+  };
+
+  const handleSelectDay = (day) => {
+    setSelectedDate(new Date(year, month, day));
+  };
+
+  const handleSetToday = () => {
+    const today = new Date();
+    setSelectedDate(today);
+    setCurrentMonth(today);
+  };
+
+  const daysGrid = [];
+  for (let i = 0; i < firstDayIndex; i++) daysGrid.push(null);
+  for (let d = 1; d <= daysInMonth; d++) daysGrid.push(d);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={calendarStyles.backdrop}>
+        <View style={calendarStyles.card}>
+          <Text style={calendarStyles.modalTitle}>📅 Choose Completion Date</Text>
+
+          {/* Month Header */}
+          <View style={calendarStyles.monthRow}>
+            <TouchableOpacity style={calendarStyles.arrowBtn} onPress={handlePrevMonth}>
+              <Text style={calendarStyles.arrowText}>‹</Text>
+            </TouchableOpacity>
+            <Text style={calendarStyles.monthTitle}>
+              {monthNames[month]} {year}
+            </Text>
+            <TouchableOpacity style={calendarStyles.arrowBtn} onPress={handleNextMonth}>
+              <Text style={calendarStyles.arrowText}>›</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Weekday Labels */}
+          <View style={calendarStyles.weekRow}>
+            {weekDays.map((wd) => (
+              <Text key={wd} style={calendarStyles.weekCell}>
+                {wd}
+              </Text>
+            ))}
+          </View>
+
+          {/* Calendar Grid */}
+          <View style={calendarStyles.daysGrid}>
+            {daysGrid.map((day, idx) => {
+              if (day === null) {
+                return <View key={`empty-${idx}`} style={calendarStyles.dayCell} />;
+              }
+              const selected = isSelected(day);
+              const today = isToday(day);
+              return (
+                <TouchableOpacity
+                  key={`day-${day}`}
+                  style={[
+                    calendarStyles.dayCell,
+                    selected && calendarStyles.dayCellSelected,
+                    today && !selected && calendarStyles.dayCellToday,
+                  ]}
+                  onPress={() => handleSelectDay(day)}
+                >
+                  <Text
+                    style={[
+                      calendarStyles.dayText,
+                      selected && calendarStyles.dayTextSelected,
+                      today && !selected && calendarStyles.dayTextToday,
+                    ]}
+                  >
+                    {day}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Footer Actions */}
+          <View style={calendarStyles.footerRow}>
+            <TouchableOpacity style={calendarStyles.todayBtn} onPress={handleSetToday}>
+              <Text style={calendarStyles.todayBtnText}>Today</Text>
+            </TouchableOpacity>
+
+            <View style={calendarStyles.rightActions}>
+              <TouchableOpacity style={calendarStyles.cancelBtn} onPress={onClose}>
+                <Text style={calendarStyles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={calendarStyles.confirmBtn}
+                onPress={() => onConfirm(selectedDate)}
+              >
+                <Text style={calendarStyles.confirmBtnText}>Save Date</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
 
 // ─── PLACE CARD ───────────────────────────────────────────────────────────────
 const PlaceCard = ({ item, onPress }) => {
@@ -92,7 +240,7 @@ const PlaceCard = ({ item, onPress }) => {
 
 // ─── PLACE DETAIL MODAL ───────────────────────────────────────────────────────
 
-const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onEdit }) => {
+const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onOpenDatePicker, onEdit }) => {
   if (!place) return null;
 
   const displayTitle = place.title || place.destinationName || 'Untitled';
@@ -105,7 +253,6 @@ const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onEdit }) =
   const rawStyle = place.statusStyle || displayStatus.toLowerCase();
   const cfg = STATUS_CONFIG[rawStyle] || STATUS_CONFIG.planning;
   const isCompleted = rawStyle === 'completed';
-  const displayProgress = place.progress !== undefined ? place.progress : isCompleted ? 100 : 0;
 
   // Format completion date if available
   const completedAt = place.completedAt || null;
@@ -172,8 +319,8 @@ const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onEdit }) =
             {/* ── STATS ROW */}
             <View style={modalStyles.statsRow}>
               <View style={modalStyles.statBox}>
-                <Text style={modalStyles.statValue}>{displayProgress}%</Text>
-                <Text style={modalStyles.statLabel}>Progress</Text>
+                <Text style={modalStyles.statValue}>{place.priority || 'Med'}</Text>
+                <Text style={modalStyles.statLabel}>Priority</Text>
               </View>
               <View style={modalStyles.statDivider} />
               <View style={modalStyles.statBox}>
@@ -197,28 +344,19 @@ const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onEdit }) =
             {isCompleted && completedDateLabel ? (
               <View style={modalStyles.completedDateRow}>
                 <Text style={modalStyles.completedDateIcon}>🏅</Text>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={modalStyles.completedDateLabel}>Completed on</Text>
                   <Text style={modalStyles.completedDateValue}>{completedDateLabel}</Text>
                 </View>
+                <TouchableOpacity
+                  style={modalStyles.changeDatePill}
+                  activeOpacity={0.8}
+                  onPress={() => onOpenDatePicker(place)}
+                >
+                  <Text style={modalStyles.changeDatePillText}>📅 Edit</Text>
+                </TouchableOpacity>
               </View>
             ) : null}
-
-            {/* ── PROGRESS BAR */}
-            <View style={modalStyles.progressSection}>
-              <View style={modalStyles.progressHeader}>
-                <Text style={modalStyles.progressLabel}>Completion Progress</Text>
-                <Text style={modalStyles.progressValue}>{displayProgress}%</Text>
-              </View>
-              <View style={modalStyles.progressTrack}>
-                <View
-                  style={[
-                    modalStyles.progressFill,
-                    { width: `${displayProgress}%`, backgroundColor: isCompleted ? '#2A8B56' : '#4CA6E8' },
-                  ]}
-                />
-              </View>
-            </View>
 
             {/* ── LOCATION INFO */}
             <View style={modalStyles.locationSection}>
@@ -254,20 +392,41 @@ const PlaceDetailModal = ({ visible, place, onClose, onMarkComplete, onEdit }) =
             {/* ── ACTION BUTTON */}
             <View style={modalStyles.actionRow}>
               {!isCompleted ? (
-                <TouchableOpacity
-                  style={modalStyles.completeBtn}
-                  activeOpacity={0.85}
-                  onPress={() => onMarkComplete(place)}
-                >
-                  <View style={modalStyles.completeBtnIconWrap}>
-                    <Text style={modalStyles.completeBtnIcon}>✓</Text>
-                  </View>
-                  <Text style={modalStyles.completeBtnText}>Mark as Completed</Text>
-                </TouchableOpacity>
+                <View style={modalStyles.completeBtnGroup}>
+                  <TouchableOpacity
+                    style={modalStyles.completeBtn}
+                    activeOpacity={0.85}
+                    onPress={() => onMarkComplete(place)}
+                  >
+                    <View style={modalStyles.completeBtnIconWrap}>
+                      <Text style={modalStyles.completeBtnIcon}>✓</Text>
+                    </View>
+                    <Text style={modalStyles.completeBtnText}>Mark Completed</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={modalStyles.calendarBtn}
+                    activeOpacity={0.85}
+                    onPress={() => onOpenDatePicker(place)}
+                  >
+                    <Text style={modalStyles.calendarBtnIcon}>📅</Text>
+                    <Text style={modalStyles.calendarBtnText}>Select Date</Text>
+                  </TouchableOpacity>
+                </View>
               ) : (
-                <View style={modalStyles.alreadyCompleted}>
-                  <Text style={modalStyles.alreadyCompletedIcon}>🎉</Text>
-                  <Text style={modalStyles.alreadyCompletedText}>Already Completed!</Text>
+                <View style={modalStyles.alreadyCompletedRow}>
+                  <View style={modalStyles.alreadyCompleted}>
+                    <Text style={modalStyles.alreadyCompletedIcon}>🎉</Text>
+                    <Text style={modalStyles.alreadyCompletedText}>Completed</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={modalStyles.changeDateBtn}
+                    activeOpacity={0.85}
+                    onPress={() => onOpenDatePicker(place)}
+                  >
+                    <Text style={modalStyles.changeDateBtnIcon}>📅</Text>
+                    <Text style={modalStyles.changeDateBtnText}>Change Date</Text>
+                  </TouchableOpacity>
                 </View>
               )}
 
@@ -299,6 +458,10 @@ export default function AllPlaces() {
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
+
+  // Date picker state
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [targetPlaceForDate, setTargetPlaceForDate] = useState(null);
 
   // Reload from AsyncStorage on focus
   useFocusEffect(
@@ -349,10 +512,26 @@ export default function AllPlaces() {
     navigation.navigate('AddPlace', { placeToEdit: place });
   };
 
-  const handleMarkComplete = async (place) => {
+  const handleOpenDatePicker = (place) => {
+    setTargetPlaceForDate(place);
+    setDatePickerVisible(true);
+  };
+
+  const handleConfirmCustomDate = (date) => {
+    setDatePickerVisible(false);
+    if (targetPlaceForDate) {
+      handleMarkComplete(targetPlaceForDate, date);
+    }
+  };
+
+  const handleMarkComplete = async (place, customDate = null) => {
     try {
       const stored = await AsyncStorage.getItem('@bucketlist_destinations');
       const all = stored ? JSON.parse(stored) : [];
+
+      const completionIso = customDate
+        ? new Date(customDate).toISOString()
+        : new Date().toISOString();
 
       const updated = all.map((item) => {
         const sameId = item.id && place.id && item.id === place.id;
@@ -361,7 +540,13 @@ export default function AllPlaces() {
           (place.title || place.destinationName || '');
         const sameCountry = (item.country || '') === (place.country || '');
         if (sameId || (sameName && sameCountry)) {
-          return { ...item, status: 'Completed', statusStyle: 'completed', progress: 100, completedAt: new Date().toISOString() };
+          return {
+            ...item,
+            status: 'Completed',
+            statusStyle: 'completed',
+            progress: 100,
+            completedAt: completionIso,
+          };
         }
         return item;
       });
@@ -380,14 +565,22 @@ export default function AllPlaces() {
       });
       if (freshSelected) setSelectedPlace(freshSelected);
 
-      Alert.alert(
-        '🎉 Completed!',
-        `"${place.title || place.destinationName}" has been marked as completed!`,
-        [{ text: 'Awesome!', style: 'default' }],
-      );
+      const dateStr = new Date(completionIso).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric',
+      });
+
+      Toast.show({
+        type: 'success',
+        text1: '🎉 Completed!',
+        text2: `"${place.title || place.destinationName}" completed on ${dateStr}!`,
+      });
     } catch (e) {
       console.error('Failed to mark complete', e);
-      Alert.alert('Error', 'Could not update status. Please try again.');
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Could not update status. Please try again.',
+      });
     }
   };
 
@@ -462,7 +655,16 @@ export default function AllPlaces() {
         place={selectedPlace}
         onClose={handleCloseModal}
         onMarkComplete={handleMarkComplete}
+        onOpenDatePicker={handleOpenDatePicker}
         onEdit={handleEditPlace}
+      />
+
+      {/* ── CALENDAR DATE PICKER MODAL */}
+      <DatePickerModal
+        visible={datePickerVisible}
+        initialDate={targetPlaceForDate?.completedAt}
+        onClose={() => setDatePickerVisible(false)}
+        onConfirm={handleConfirmCustomDate}
       />
     </SafeAreaView>
   );
@@ -618,6 +820,11 @@ const modalStyles = StyleSheet.create({
   completedDateIcon: { fontSize: 26 },
   completedDateLabel: { fontSize: 11, fontWeight: '700', color: '#2A8B56', marginBottom: 2 },
   completedDateValue: { fontSize: 14, fontWeight: '800', color: '#1A1A1A' },
+  changeDatePill: {
+    backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 12, borderWidth: 1, borderColor: '#B7E5CF',
+  },
+  changeDatePillText: { fontSize: 12, fontWeight: '700', color: GREEN },
 
   progressSection: {
     paddingHorizontal: 20, paddingVertical: 16,
@@ -641,7 +848,6 @@ const modalStyles = StyleSheet.create({
   locationName: { fontSize: 15, fontWeight: '800', color: '#1A1A1A', marginBottom: 3 },
   locationCity: { fontSize: 13, color: '#777', fontWeight: '500' },
 
-
   notesSection: { paddingHorizontal: 20, paddingTop: 16 },
   notesBox: {
     backgroundColor: '#F8FAF7', borderRadius: 14, padding: 14,
@@ -650,26 +856,46 @@ const modalStyles = StyleSheet.create({
   notesText: { fontSize: 14, color: '#555', lineHeight: 22, fontWeight: '500' },
 
   actionRow: { paddingHorizontal: 20, paddingTop: 20 },
+  completeBtnGroup: { flexDirection: 'row', gap: 10 },
   completeBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: GREEN, borderRadius: 18, paddingVertical: 16, gap: 10,
-    shadowColor: GREEN, shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3, shadowRadius: 12, elevation: 6,
+    flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: GREEN, borderRadius: 18, paddingVertical: 14, gap: 6,
+    shadowColor: GREEN, shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25, shadowRadius: 10, elevation: 5,
   },
   completeBtnIconWrap: {
-    width: 28, height: 28, borderRadius: 14,
+    width: 24, height: 24, borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center', justifyContent: 'center',
   },
-  completeBtnIcon: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  completeBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
+  completeBtnIcon: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
+  completeBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+
+  calendarBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#EBF7F1', borderRadius: 18, paddingVertical: 14, gap: 6,
+    borderWidth: 1, borderColor: '#B7E5CF',
+  },
+  calendarBtnIcon: { fontSize: 16 },
+  calendarBtnText: { color: GREEN, fontSize: 13, fontWeight: '800' },
+
+  alreadyCompletedRow: { flexDirection: 'row', gap: 10 },
   alreadyCompleted: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#EBF7F1', borderRadius: 18, paddingVertical: 16, gap: 10,
+    flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#EBF7F1', borderRadius: 18, paddingVertical: 14, gap: 8,
     borderWidth: 2, borderColor: '#2A8B56',
   },
-  alreadyCompletedIcon: { fontSize: 20 },
-  alreadyCompletedText: { color: '#2A8B56', fontSize: 16, fontWeight: '800' },
+  alreadyCompletedIcon: { fontSize: 18 },
+  alreadyCompletedText: { color: '#2A8B56', fontSize: 14, fontWeight: '800' },
+
+  changeDateBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#F4F7F2', borderRadius: 18, paddingVertical: 14, gap: 6,
+    borderWidth: 1, borderColor: '#D2E5D8',
+  },
+  changeDateBtnIcon: { fontSize: 15 },
+  changeDateBtnText: { color: '#444444', fontSize: 13, fontWeight: '800' },
+
   editActionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#EFF5EE', borderRadius: 18, paddingVertical: 14, gap: 8,
@@ -677,4 +903,44 @@ const modalStyles = StyleSheet.create({
   },
   editActionBtnIcon: { fontSize: 16 },
   editActionBtnText: { color: GREEN, fontSize: 15, fontWeight: '800' },
+});
+
+// ─── CALENDAR STYLES ──────────────────────────────────────────────────────────
+const calendarStyles = StyleSheet.create({
+  backdrop: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center', alignItems: 'center', padding: 20,
+  },
+  card: {
+    width: '100%', maxWidth: 360, backgroundColor: '#FFFFFF',
+    borderRadius: 24, padding: 20,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2, shadowRadius: 16, elevation: 10,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A', textAlign: 'center', marginBottom: 16 },
+
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  arrowBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F0F4EF', alignItems: 'center', justifyContent: 'center' },
+  arrowText: { fontSize: 20, fontWeight: '700', color: GREEN, lineHeight: 22 },
+  monthTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
+
+  weekRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 },
+  weekCell: { width: 36, textAlign: 'center', fontSize: 12, fontWeight: '700', color: '#888' },
+
+  daysGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
+  dayCell: { width: '14.28%', height: 40, alignItems: 'center', justifyContent: 'center', marginVertical: 2 },
+  dayCellSelected: { backgroundColor: GREEN, borderRadius: 20 },
+  dayCellToday: { backgroundColor: '#E8F0E9', borderRadius: 20, borderWidth: 1, borderColor: GREEN },
+  dayText: { fontSize: 14, fontWeight: '600', color: '#222' },
+  dayTextSelected: { color: '#FFFFFF', fontWeight: '800' },
+  dayTextToday: { color: GREEN, fontWeight: '800' },
+
+  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20 },
+  todayBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: '#EFF5EE' },
+  todayBtnText: { color: GREEN, fontWeight: '700', fontSize: 13 },
+  rightActions: { flexDirection: 'row', gap: 8 },
+  cancelBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: '#F0F0F0' },
+  cancelBtnText: { color: '#666', fontWeight: '700', fontSize: 13 },
+  confirmBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: GREEN },
+  confirmBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
 });

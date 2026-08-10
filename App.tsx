@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ToastContainer from './components/ToastManager';
 
 import Home  from './App/Screens/Home';
 import Lists from './App/Screens/Lists';
@@ -33,6 +34,7 @@ export default function App() {
           <Stack.Screen name="AllPlaces" component={AllPlaces}/>
         </Stack.Navigator>
       </NavigationContainer>
+      <ToastContainer />
     </SafeAreaProvider>
   );
 }

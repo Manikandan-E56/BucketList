@@ -355,7 +355,7 @@ export default function Map() {
             <Text style={styles.emptyHint}>
               Mark places as{' '}
               <Text style={{ color: GREEN, fontWeight: '800' }}>Completed</Text>{' '}
-              and they'll appear here as pins on the map.
+              and they&apos;ll appear here as pins on the map.
             </Text>
           </View>
         ) : (

@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WebView } from 'react-native-webview';
+import { Toast } from './ToastManager';
 
 const GREEN = '#0F6539';
 const BG = '#F4F7F2';
@@ -55,7 +56,11 @@ export default function AddPlace() {
 
   const handleSave = async () => {
     if (!destinationName.trim()) {
-      Alert.alert('Validation Error', 'Destination Name is required.');
+      Toast.show({
+        type: 'error',
+        text1: 'Validation Error',
+        text2: 'Destination Name is required.',
+      });
       return;
     }
 
@@ -136,12 +141,13 @@ export default function AddPlace() {
 
       await AsyncStorage.setItem('@bucketlist_destinations', JSON.stringify(destinations));
 
-      Alert.alert(
-        'Success',
-        isEditing
+      Toast.show({
+        type: 'success',
+        text1: 'Success',
+        text2: isEditing
           ? 'Destination successfully updated!'
-          : 'Destination successfully saved to local storage!'
-      );
+          : 'Destination successfully saved!',
+      });
 
       // Clear form after save
       setDestinationName('');
@@ -155,7 +161,11 @@ export default function AddPlace() {
       navigation.goBack();
     } catch (error) {
       console.error(error);
-      Alert.alert('Error', 'Failed to save destination. Please try again.');
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to save destination. Please try again.',
+      });
     }
   };
 

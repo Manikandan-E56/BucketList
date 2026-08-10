@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Toast } from '../../components/ToastManager';
 import BottomNavBar from '../../components/BottomNavBar';
 
 // ─── SEED DATA ────────────────────────────────────────────────────────────────
@@ -226,8 +227,17 @@ export default function Lists() {
               setBucketLists(remaining);
               setSelectedCountries(new Set());
               setSelectMode(false);
+              Toast.show({
+                type: 'success',
+                text1: 'Deleted',
+                text2: `Successfully removed ${names.length} country list(s).`,
+              });
             } catch (e) {
-              Alert.alert('Error', 'Could not delete. Please try again.');
+              Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Could not delete. Please try again.',
+              });
             }
           },
         },

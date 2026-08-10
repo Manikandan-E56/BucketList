@@ -78,7 +78,6 @@ const UpcomingItem = ({ item }) => {
   const country = item.country || '';
   const image   = item.image || item.photoUrl ||
     'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=200&q=80';
-  const progress = (item.progress ?? 0) / 100;         // stored as 0-100, display as 0-1
   const status   = (item.status || 'Planning').toUpperCase();
   const badge    = statusStyle(item.status);
 
@@ -94,12 +93,6 @@ const UpcomingItem = ({ item }) => {
           <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
             <Text style={[styles.statusText, { color: badge.text }]}>{status}</Text>
           </View>
-        </View>
-        <View style={styles.progressRow}>
-          <View style={styles.progressBg}>
-            <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
-          </View>
-          <Text style={styles.progressPct}>{Math.round(progress * 100)}%</Text>
         </View>
       </View>
     </View>
@@ -290,8 +283,6 @@ export default function Home() {
 }
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
-const GREEN_LIGHT = '#0F6539';
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
 
@@ -391,12 +382,6 @@ const styles = StyleSheet.create({
   upcomingName: { fontSize: 15, fontWeight: '800', color: '#1A1A1A', lineHeight: 20 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
-
-  // PROGRESS BAR
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
-  progressBg: { flex: 1, height: 5, backgroundColor: '#E0E0E0', borderRadius: 10, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: GREEN_LIGHT, borderRadius: 10 },
-  progressPct: { fontSize: 11, color: '#757575', fontWeight: '600', minWidth: 28, textAlign: 'right' },
 
   // FAB
   fab: {

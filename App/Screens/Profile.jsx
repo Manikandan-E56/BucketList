@@ -19,6 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
+import { Toast } from '../../components/ToastManager';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const GREEN = '#0F6539';
@@ -193,8 +194,17 @@ export default function Profile() {
       await AsyncStorage.setItem('@bucketlist_profile', JSON.stringify(updated));
       setProfile(updated);
       setIsEditModalOpen(false);
+      Toast.show({
+        type: 'success',
+        text1: 'Profile Saved',
+        text2: 'Profile details updated successfully.',
+      });
     } catch (e) {
-      Alert.alert('Error', 'Failed to save profile changes.');
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to save profile changes.',
+      });
     }
   };
 
@@ -209,10 +219,14 @@ export default function Profile() {
   const handleExportData = async () => {
     try {
       const storedData = await AsyncStorage.getItem('@bucketlist_destinations');
-      if (!storedData) { Alert.alert('No Data', 'Nothing to export yet!'); return; }
+      if (!storedData) {
+        Toast.show({ type: 'info', text1: 'No Data', text2: 'Nothing to export yet!' });
+        return;
+      }
       const parsedData = JSON.parse(storedData);
       if (!Array.isArray(parsedData) || parsedData.length === 0) {
-        Alert.alert('No Data', 'Nothing to export yet!'); return;
+        Toast.show({ type: 'info', text1: 'No Data', text2: 'Nothing to export yet!' });
+        return;
       }
       const header = CSV_HEADER.join(',') + '\n';
       const csvContent = parsedData.map((item) =>
@@ -224,9 +238,15 @@ export default function Profile() {
       file.create({ overwrite: true });
       file.write(header + csvContent);
       const ok = await Sharing.isAvailableAsync();
-      if (ok) await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Export Bucket List', UTI: 'public.comma-separated-values-text' });
-      else Alert.alert('Error', 'Sharing not available on this device');
-    } catch (e) { Alert.alert('Error', 'Failed to export data.'); }
+      if (ok) {
+        await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Export Bucket List', UTI: 'public.comma-separated-values-text' });
+        Toast.show({ type: 'success', text1: 'Export Complete', text2: 'Bucket list exported successfully.' });
+      } else {
+        Toast.show({ type: 'error', text1: 'Error', text2: 'Sharing not available on this device' });
+      }
+    } catch (e) {
+      Toast.show({ type: 'error', text1: 'Error', text2: 'Failed to export data.' });
+    }
   };
 
   // ─── Import
@@ -239,7 +259,10 @@ export default function Profile() {
       if (result.canceled || !result.assets?.length) return;
       const fileContent = await new File(result.assets[0].uri).text();
       const rows = parseCSV(fileContent).filter((r) => r.length > 0 && r.some((c) => c !== ''));
-      if (rows.length < 2) { Alert.alert('Invalid File', 'No destination rows found.'); return; }
+      if (rows.length < 2) {
+        Toast.show({ type: 'error', text1: 'Invalid File', text2: 'No destination rows found.' });
+        return;
+      }
       const imported = rows.slice(1).map((row) => ({
         id:              Date.now().toString() + Math.random().toString(36).slice(2),
         destinationName: row[0] || '',
@@ -257,8 +280,14 @@ export default function Profile() {
       const merged = [...(existingRaw ? JSON.parse(existingRaw) : []), ...imported];
       await AsyncStorage.setItem('@bucketlist_destinations', JSON.stringify(merged));
       setAllPlaces(merged);
-      Alert.alert('✅ Import Successful', `Imported ${imported.length} destination(s).`);
-    } catch (e) { Alert.alert('Error', 'Failed to import. Use a valid CSV export.'); }
+      Toast.show({
+        type: 'success',
+        text1: 'Import Successful',
+        text2: `Imported ${imported.length} destination(s).`,
+      });
+    } catch (e) {
+      Toast.show({ type: 'error', text1: 'Error', text2: 'Failed to import. Use a valid CSV export.' });
+    }
   };
 
   // ─── RENDER
